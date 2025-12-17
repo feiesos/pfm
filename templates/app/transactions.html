@@ -1,0 +1,244 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load crispy_forms_tags %}
+
+{% block title %}交易记录 - 金融管理系统{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/daterangepicker/daterangepicker.css">
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="mb-0"><i class="fas fa-exchange-alt me-2"></i>交易记录</h1>
+        <a href="{% url 'transactions_add' %}" class="btn btn-primary">
+            <i class="fas fa-plus me-1"></i>添加交易
+        </a>
+    </div>
+
+    <!-- 过滤器卡片 -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3">
+                <!-- 日期选择器 -->
+                <div class="col-md-4">
+                    <label for="daterange" class="form-label">日期范围</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="fas fa-calendar"></i></span>
+                        <input type="date" name="start_date" id="id_start_date" class="form-control" value="{{ start_date|date:'Y-m-d' }}">
+                        <span class="input-group-text">至</span>
+                        <input type="date" name="end_date" id="id_end_date" class="form-control" value="{{ end_date|date:'Y-m-d' }}">
+                    </div>
+                </div>
+
+                <!-- 账户筛选 -->
+                <div class="col-md-2">
+                    <label for="account" class="form-label">账户</label>
+                    <select name="account" id="account" class="form-select">
+                        <option value="">所有账户</option>
+                        {% for account in accounts %}
+                        <option value="{{ account.id }}" {% if selected_account == account.id|stringformat:"s" %}selected{% endif %}>
+                            {{ account.name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- 分类筛选 -->
+                <div class="col-md-2">
+                    <label for="category" class="form-label">分类</label>
+                    <select name="category" id="category" class="form-select">
+                        <option value="">所有分类</option>
+                        {% for category in categories %}
+                        <option value="{{ category.id }}" {% if selected_category == category.id|stringformat:"s" %}selected{% endif %}>
+                            {{ category.name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- 类型筛选 -->
+                <div class="col-md-2">
+                    <label for="type" class="form-label">类型</label>
+                    <select name="type" id="type" class="form-select">
+                        <option value="">所有类型</option>
+                        <option value="INCOME" {% if selected_type == 'INCOME' %}selected{% endif %}>收入</option>
+                        <option value="EXPENSE" {% if selected_type == 'EXPENSE' %}selected{% endif %}>支出</option>
+                        <option value="TRANSFER" {% if selected_type == 'TRANSFER' %}selected{% endif %}>转账</option>
+                    </select>
+                </div>
+
+                <!-- 搜索框 -->
+                <div class="col-md-2">
+                    <label for="q" class="form-label">搜索</label>
+                    <div class="input-group">
+                        <input type="text" name="q" id="q" class="form-control" value="{{ search_query|default:'' }}" placeholder="搜索...">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-search"></i>
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 统计卡片 -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card border-success">
+                <div class="card-body">
+                    <h5 class="card-title text-success">收入</h5>
+                    <h3 class="text-success">¥{{ income_total|floatformat:2 }}</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-danger">
+                <div class="card-body">
+                    <h5 class="card-title text-danger">支出</h5>
+                    <h3 class="text-danger">¥{{ expense_total|floatformat:2 }}</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-primary">
+                <div class="card-body">
+                    <h5 class="card-title text-primary">净余额</h5>
+                    <h3 class="{% if balance >= 0 %}text-primary{% else %}text-danger{% endif %}">¥{{ balance|floatformat:2 }}</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 交易列表 -->
+    {% if transactions %}
+    <div class="card">
+        <div class="card-header">
+            <h5 class="mb-0">交易列表</h5>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead class="table-light">
+                        <tr>
+                            <th>日期</th>
+                            <th>类型</th>
+                            <th>分类</th>
+                            <th>描述</th>
+                            <th>账户</th>
+                            <th class="text-end">金额</th>
+                            <th class="text-center">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for transaction in transactions %}
+                        <tr>
+                            <td>{{ transaction.date|date:"Y-m-d" }}</td>
+                            <td>
+                                <span class="badge bg-{% if transaction.transaction_type == 'INCOME' %}success{% elif transaction.transaction_type == 'EXPENSE' %}danger{% else %}info{% endif %}">
+                                    {{ transaction.get_transaction_type_display }}
+                                </span>
+                            </td>
+                            <td>
+                                {% if transaction.category %}
+                                {{ transaction.category.name }}
+                                {% else %}
+                                <span class="text-muted">未分类</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ transaction.description }}</td>
+                            <td>{{ transaction.account.name }}</td>
+                            <td class="text-end {% if transaction.transaction_type == 'INCOME' %}text-success{% elif transaction.transaction_type == 'EXPENSE' %}text-danger{% endif %}">
+                                {% if transaction.transaction_type == 'INCOME' %}+{% elif transaction.transaction_type == 'EXPENSE' %}-{% endif %}
+                                ¥{{ transaction.amount|floatformat:2 }}
+                            </td>
+                            <td class="text-center">
+                                <a href="{% url 'transaction_edit' transaction.pk %}" class="btn btn-sm btn-outline-primary">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                <a href="{% url 'transaction_delete' transaction.pk %}" class="btn btn-sm btn-outline-danger">
+                                    <i class="fas fa-trash"></i>
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <!-- 分页导航 -->
+        {% if page_obj.paginator.num_pages > 1 %}
+        <div class="card-footer">
+            <div class="text-center text-muted mb-2">
+                显示 {{ page_obj.start_index }} - {{ page_obj.end_index }} 条，共 {{ page_obj.paginator.count }} 条记录
+            </div>
+            <nav aria-label="交易分页">
+                <ul class="pagination justify-content-center mb-0">
+                    {% if page_obj.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" aria-label="上一页">
+                            <span aria-hidden="true">&laquo;</span>
+                        </a>
+                    </li>
+                    {% else %}
+                    <li class="page-item disabled">
+                        <a class="page-link" href="#" aria-label="上一页">
+                            <span aria-hidden="true">&laquo;</span>
+                        </a>
+                    </li>
+                    {% endif %}
+                    
+                    {% for num in page_obj.paginator.page_range %}
+                        {% if page_obj.number == num %}
+                        <li class="page-item active"><a class="page-link" href="#">{{ num }}</a></li>
+                        {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ num }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">{{ num }}</a>
+                        </li>
+                        {% endif %}
+                    {% endfor %}
+                    
+                    {% if page_obj.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.next_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" aria-label="下一页">
+                            <span aria-hidden="true">&raquo;</span>
+                        </a>
+                    </li>
+                    {% else %}
+                    <li class="page-item disabled">
+                        <a class="page-link" href="#" aria-label="下一页">
+                            <span aria-hidden="true">&raquo;</span>
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+        </div>
+        {% endif %}
+    </div>
+    {% else %}
+    <div class="alert alert-info">
+        <i class="fas fa-info-circle me-2"></i>没有找到符合条件的交易记录。
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/momentjs/latest/moment.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/daterangepicker/daterangepicker.min.js"></script>
+<script>
+    $(document).ready(function() {
+        // 监听表单变化自动提交
+        $('#account, #category, #type').change(function() {
+            $(this).closest('form').submit();
+        });
+        
+        // 监听日期选择器变化
+        $('#id_start_date, #id_end_date').change(function() {
+            $(this).closest('form').submit();
+        });
+    });
+</script>
+{% endblock %} 

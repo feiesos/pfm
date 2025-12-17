@@ -1,0 +1,134 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load crispy_forms_tags %}
+
+{% block title %}注册 - 金融管理系统{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card shadow">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0"><i class="fas fa-user-plus me-2"></i>注册账号</h4>
+            </div>
+            <div class="card-body p-4">
+                <form method="post" novalidate>
+                    {% csrf_token %}
+                    <div class="row">
+                        <div class="col-md-6">
+                            {{ form.username|as_crispy_field }}
+                            {{ form.email|as_crispy_field }}
+                        </div>
+                        <div class="col-md-6">
+                            {{ form.password1|as_crispy_field }}
+                            {{ form.password2|as_crispy_field }}
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                {{ form.captcha.label_tag }}
+                                <div class="d-flex align-items-center gap-3">
+                                    <div class="flex-grow-1">
+                                        {{ form.captcha }}
+                                    </div>
+                                    <div class="captcha-image">
+                                        <img src="{{ captcha_img }}" alt="验证码" class="captcha-img" style="cursor: pointer; height: 38px;" title="点击刷新验证码">
+                                    </div>
+                                </div>
+                                {% if form.captcha.errors %}
+                                    <div class="invalid-feedback d-block">{{ form.captcha.errors }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="form-check mb-3">
+                        <input class="form-check-input" type="checkbox" id="termsCheck" required>
+                        <label class="form-check-label" for="termsCheck">
+                            我已阅读并同意<a href="#" data-bs-toggle="modal" data-bs-target="#termsModal">使用条款</a>和<a href="#" data-bs-toggle="modal" data-bs-target="#privacyModal">隐私政策</a>
+                        </label>
+                    </div>
+                    
+                    <div class="d-grid gap-2 mt-4">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="fas fa-user-plus me-2"></i>创建账号
+                        </button>
+                    </div>
+                </form>
+                <div class="text-center mt-4">
+                    <p>已有账号？ <a href="{% url 'login' %}" class="text-primary">立即登录</a></p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 使用条款模态框 -->
+<div class="modal fade" id="termsModal" tabindex="-1" aria-labelledby="termsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="termsModalLabel">使用条款</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <h6>1. 接受条款</h6>
+                <p>欢迎使用金融管理系统。使用我们的服务，即表示您同意这些条款。请仔细阅读。</p>
+                
+                <h6>2. 使用我们的服务</h6>
+                <p>您必须遵守服务中提供的所有政策。请勿滥用我们的服务。您仅可在法律（包括适用的出口和再出口管制法律和法规）允许的范围内使用我们的服务。</p>
+                
+                <h6>3. 账户安全</h6>
+                <p>您负责维护您账户的保密性，并且您同意对您账户下发生的所有活动负责。</p>
+                
+                <!-- 此处可添加更多条款内容 -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 隐私政策模态框 -->
+<div class="modal fade" id="privacyModal" tabindex="-1" aria-labelledby="privacyModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="privacyModalLabel">隐私政策</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <h6>信息收集与使用</h6>
+                <p>我们收集的个人信息用于提供和改进服务。除本隐私政策所述情况外，我们不会与任何人共享您的信息。</p>
+                
+                <h6>数据安全</h6>
+                <p>您的数据安全对我们很重要，但请记住，互联网上的传输方法或电子存储方法都不是100%安全的。我们尽最大努力保护您的个人信息，但无法保证其绝对安全。</p>
+                
+                <!-- 此处可添加更多隐私政策内容 -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const captchaImg = document.querySelector('.captcha-img');
+        
+        captchaImg.addEventListener('click', function() {
+            fetch('{% url "refresh_captcha" %}')
+                .then(response => response.json())
+                .then(data => {
+                    this.src = data.image;
+                });
+        });
+    });
+</script>
+{% endblock %}
+{% endblock %} 

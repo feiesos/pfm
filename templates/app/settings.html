@@ -1,0 +1,273 @@
+{% extends 'base.html' %} {% load static %} {% block title %}系统设置 -
+金融管理系统{% endblock %} {% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="mb-0">
+                        <i class="fas fa-cog me-2"></i>系统设置
+                    </h3>
+                </div>
+                <div class="card-body">
+                    <div class="list-group">
+                        <a
+                            href="{% url 'profile' %}"
+                            class="list-group-item list-group-item-action d-flex justify-content-between align-items-center"
+                        >
+                            <div>
+                                <div class="d-flex align-items-center">
+                                    <i
+                                        class="fas fa-user-circle text-primary me-3 fa-lg"
+                                    ></i>
+                                    <div>
+                                        <h5 class="mb-1">个人资料</h5>
+                                        <p class="text-muted mb-0">
+                                            修改您的个人信息、首选货币和语言
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                            <i class="fas fa-chevron-right text-muted"></i>
+                        </a>
+
+                        <a
+                            href="{% url 'password_reset' %}"
+                            class="list-group-item list-group-item-action d-flex justify-content-between align-items-center"
+                        >
+                            <div>
+                                <div class="d-flex align-items-center">
+                                    <i
+                                        class="fas fa-lock text-primary me-3 fa-lg"
+                                    ></i>
+                                    <div>
+                                        <h5 class="mb-1">密码管理</h5>
+                                        <p class="text-muted mb-0">
+                                            重置您的账户密码
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                            <i class="fas fa-chevron-right text-muted"></i>
+                        </a>
+
+                        <a
+                            href="{% url 'categories' %}"
+                            class="list-group-item list-group-item-action d-flex justify-content-between align-items-center"
+                        >
+                            <div>
+                                <div class="d-flex align-items-center">
+                                    <i
+                                        class="fas fa-tags text-primary me-3 fa-lg"
+                                    ></i>
+                                    <div>
+                                        <h5 class="mb-1">分类管理</h5>
+                                        <p class="text-muted mb-0">
+                                            管理收入和支出的分类
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                            <i class="fas fa-chevron-right text-muted"></i>
+                        </a>
+
+                        <div
+                            class="list-group-item d-flex justify-content-between align-items-center"
+                        >
+                            <div>
+                                <div class="d-flex align-items-center">
+                                    <i
+                                        class="fas fa-bell text-primary me-3 fa-lg"
+                                    ></i>
+                                    <div>
+                                        <h5 class="mb-1">通知设置</h5>
+                                        <p class="text-muted mb-0">
+                                            管理系统通知和提醒
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="form-check form-switch">
+                                <input
+                                    class="form-check-input"
+                                    type="checkbox"
+                                    id="notificationsSwitch"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#notificationsModal"
+                                />
+                            </div>
+                        </div>
+
+                        <div
+                            class="list-group-item d-flex justify-content-between align-items-center"
+                        >
+                            <div>
+                                <div class="d-flex align-items-center">
+                                    <i
+                                        class="fas fa-moon text-primary me-3 fa-lg"
+                                    ></i>
+                                    <div>
+                                        <h5 class="mb-1">深色模式</h5>
+                                        <p class="text-muted mb-0">
+                                            切换界面为深色模式
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="form-check form-switch">
+                                <input
+                                    class="form-check-input"
+                                    type="checkbox"
+                                    id="darkModeSwitch"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#darkModeModal"
+                                />
+                            </div>
+                        </div>
+                    </div>
+
+                    <hr class="my-4" />
+
+                    <h5><i class="fas fa-info-circle me-2"></i>关于系统</h5>
+                    <div class="card mt-3">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between mb-2">
+                                <span>系统版本</span>
+                                <a
+                                    href="{% static 'changelog.html' %}"
+                                    target="_blank"
+                                >
+                                    <span class="text-muted">1.0.5</span>
+                                </a>
+                            </div>
+                            <div class="d-flex justify-content-between mb-2">
+                                <span>最后更新</span>
+                                <span class="text-muted">2025-11-03</span>
+                            </div>
+                            <div class="d-flex justify-content-between">
+                                <span>技术支持</span>
+                                <a href="mailto:f1000914@outlook.com"
+                                    >support@outlook.com</a
+                                >
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between mt-4">
+                        <a
+                            href="{% url 'dashboard' %}"
+                            class="btn btn-secondary"
+                        >
+                            <i class="fas fa-arrow-left me-1"></i>返回仪表盘
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 通知设置模态框 -->
+<div
+    class="modal fade"
+    id="notificationsModal"
+    tabindex="-1"
+    aria-labelledby="notificationsModalLabel"
+    aria-hidden="true"
+>
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="notificationsModalLabel">
+                    通知设置
+                </h5>
+                <button
+                    type="button"
+                    class="btn-close"
+                    data-bs-dismiss="modal"
+                    aria-label="Close"
+                ></button>
+            </div>
+            <div class="modal-body">
+                <div class="text-center py-4">
+                    <i class="fas fa-tools fa-3x text-primary mb-3"></i>
+                    <h5>功能开发中</h5>
+                    <p class="text-muted">通知设置功能正在开发中，敬请期待！</p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button
+                    type="button"
+                    class="btn btn-secondary"
+                    data-bs-dismiss="modal"
+                >
+                    关闭
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 深色模式模态框 -->
+<div
+    class="modal fade"
+    id="darkModeModal"
+    tabindex="-1"
+    aria-labelledby="darkModeModalLabel"
+    aria-hidden="true"
+>
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="darkModeModalLabel">深色模式</h5>
+                <button
+                    type="button"
+                    class="btn-close"
+                    data-bs-dismiss="modal"
+                    aria-label="Close"
+                ></button>
+            </div>
+            <div class="modal-body">
+                <div class="text-center py-4">
+                    <i class="fas fa-tools fa-3x text-primary mb-3"></i>
+                    <h5>功能开发中</h5>
+                    <p class="text-muted">深色模式功能正在开发中，敬请期待！</p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button
+                    type="button"
+                    class="btn btn-secondary"
+                    data-bs-dismiss="modal"
+                >
+                    关闭
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        // 获取开关元素
+        const notificationsSwitch = document.getElementById(
+            "notificationsSwitch",
+        );
+        const darkModeSwitch = document.getElementById("darkModeSwitch");
+
+        // 监听开关点击事件
+        notificationsSwitch.addEventListener("change", function () {
+            if (this.checked) {
+                this.checked = false; // 重置开关状态
+            }
+        });
+
+        darkModeSwitch.addEventListener("change", function () {
+            if (this.checked) {
+                this.checked = false; // 重置开关状态
+            }
+        });
+    });
+</script>
+{% endblock %} {% endblock %}

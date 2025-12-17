@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load crispy_forms_tags %}
+
+{% block title %}登录 - 金融管理系统{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card shadow">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0"><i class="fas fa-sign-in-alt me-2"></i>登录</h4>
+            </div>
+            <div class="card-body p-4">
+                <form method="post" novalidate>
+                    {% csrf_token %}
+                    {{ form.username|as_crispy_field }}
+                    {{ form.password|as_crispy_field }}
+                    
+                    <div class="mb-3">
+                        {{ form.captcha.label_tag }}
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="flex-grow-1">
+                                {{ form.captcha }}
+                            </div>
+                            <div class="captcha-image">
+                                <img src="{{ captcha_img }}" alt="验证码" class="captcha-img" style="cursor: pointer; height: 38px;" title="点击刷新验证码">
+                            </div>
+                        </div>
+                        {% if form.captcha.errors %}
+                            <div class="invalid-feedback d-block">{{ form.captcha.errors }}</div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="d-grid gap-2 mt-4">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="fas fa-sign-in-alt me-2"></i>登录
+                        </button>
+                    </div>
+                    <input type="hidden" name="next" value="{{ next }}">
+                </form>
+                <div class="text-center mt-4">
+                    <p>还没有账号？ <a href="{% url 'register' %}" class="text-primary">立即注册</a></p>
+                    <p><a href="{% url 'password_reset' %}" class="text-muted">忘记密码？</a></p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const captchaImg = document.querySelector('.captcha-img');
+        
+        captchaImg.addEventListener('click', function() {
+            fetch('{% url "refresh_captcha" %}')
+                .then(response => response.json())
+                .then(data => {
+                    this.src = data.image;
+                });
+        });
+
+        console.log("11111");
+    });
+</script>
+{% endblock %}
+{% endblock %} 

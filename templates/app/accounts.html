@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+
+{% block title %}我的账户 - 金融管理系统{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="mb-0"><i class="fas fa-credit-card me-2"></i>我的账户</h1>
+        <a href="{% url 'account_add' %}" class="btn btn-primary">
+            <i class="fas fa-plus me-1"></i>添加账户
+        </a>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-body">
+            <h5 class="card-title">总资产</h5>
+            <h2 class="text-primary">¥{{ total_balance|floatformat:2 }}</h2>
+            <p class="text-muted">活跃账户总余额</p>
+        </div>
+    </div>
+
+    {% if accounts %}
+        <div class="row">
+            {% for account in accounts %}
+                <div class="col-md-4 mb-4">
+                    <div class="card h-100 {% if not account.is_active %}border-secondary bg-light{% endif %}">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0">{{ account.name }}</h5>
+                            <span class="badge {% if account.is_active %}bg-success{% else %}bg-secondary{% endif %}">
+                                {% if account.is_active %}活跃{% else %}禁用{% endif %}
+                            </span>
+                        </div>
+                        <div class="card-body">
+                            <h4 class="card-title {% if account.is_active %}text-primary{% else %}text-secondary{% endif %}">
+                                {{ account.currency }} {{ account.balance|floatformat:2 }}
+                            </h4>
+                            <p class="card-text text-muted">{{ account.get_account_type_display }}</p>
+                        </div>
+                        <div class="card-footer bg-transparent d-flex justify-content-between">
+                            <a href="{% url 'account_edit' account.pk %}" class="btn btn-sm btn-outline-primary">
+                                <i class="fas fa-edit me-1"></i>编辑
+                            </a>
+                            <a href="{% url 'account_toggle' account.pk %}" class="btn btn-sm {% if account.is_active %}btn-outline-secondary{% else %}btn-outline-success{% endif %}">
+                                {% if account.is_active %}
+                                    <i class="fas fa-ban me-1"></i>禁用
+                                {% else %}
+                                    <i class="fas fa-check me-1"></i>启用
+                                {% endif %}
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="alert alert-info">
+            <i class="fas fa-info-circle me-2"></i>您还没有添加任何账户。点击"添加账户"按钮开始管理您的资金。
+        </div>
+    {% endif %}
+</div>
+{% endblock %} 

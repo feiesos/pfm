@@ -1,0 +1,232 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}财务目标 - 金融管理系统{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="mb-0"><i class="fas fa-bullseye me-2"></i>财务目标</h1>
+        <a href="{% url 'goals_add' %}" class="btn btn-primary">
+            <i class="fas fa-plus me-1"></i>添加目标
+        </a>
+    </div>
+
+    <!-- 进行中的目标 -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5 class="mb-0">进行中的目标</h5>
+        </div>
+        {% if in_progress %}
+        <div class="card-body">
+            <div class="row">
+                {% for goal in in_progress %}
+                <div class="col-md-6 col-lg-4 mb-4">
+                    <div class="card h-100">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <h6 class="mb-0">{{ goal.name }}</h6>
+                            <span class="badge bg-primary">{{ goal.get_status_display }}</span>
+                        </div>
+                        <div class="card-body">
+                            <p class="text-muted">{{ goal.get_goal_type_display }}</p>
+                            <div class="d-flex justify-content-between mb-1">
+                                <div>目标金额</div>
+                                <strong>¥{{ goal.target_amount|floatformat:2 }}</strong>
+                            </div>
+                            <div class="d-flex justify-content-between mb-1">
+                                <div>当前金额</div>
+                                <strong>¥{{ goal.current_amount|floatformat:2 }}</strong>
+                            </div>
+                            <div class="d-flex justify-content-between mb-1">
+                                <div>截止日期</div>
+                                <span>{{ goal.target_date|date:"Y-m-d" }}</span>
+                            </div>
+                            <div class="progress mt-3">
+                                <div class="progress-bar bg-success" role="progressbar" style="width: {{ goal.progress_percentage }}%">
+                                    {{ goal.progress_percentage }}%
+                                </div>
+                            </div>
+                            {% if goal.description %}
+                            <div class="mt-3">
+                                <small class="text-muted">{{ goal.description }}</small>
+                            </div>
+                            {% endif %}
+                            
+                            <!-- 可折叠的更新进度表单 -->
+                            <div class="mt-3 collapse" id="updateProgressCollapse{{ goal.pk }}">
+                                <div class="card card-body bg-light">
+                                    <form method="post" action="{% url 'goal_update_progress' goal.pk %}" class="mb-0">
+                                        {% csrf_token %}
+                                        <div class="mb-2">
+                                            <label for="amount" class="form-label small">更新当前进度金额</label>
+                                            <div class="input-group input-group-sm">
+                                                <span class="input-group-text">¥</span>
+                                                <input type="number" step="0.01" class="form-control" id="amount" name="amount" value="{{ goal.current_amount }}" required>
+                                                <button type="submit" class="btn btn-primary">保存</button>
+                                            </div>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-footer">
+                            <div class="btn-group w-100" role="group">
+                                <a href="{% url 'goal_edit' goal.pk %}" class="btn btn-sm btn-outline-primary">
+                                    <i class="fas fa-edit me-1"></i>编辑
+                                </a>
+                                <button type="button" class="btn btn-sm btn-outline-success" data-bs-toggle="collapse" data-bs-target="#updateProgressCollapse{{ goal.pk }}" aria-expanded="false">
+                                    <i class="fas fa-tasks me-1"></i>更新进度
+                                </button>
+                                <a href="{% url 'goal_delete' goal.pk %}" class="btn btn-sm btn-outline-danger">
+                                    <i class="fas fa-trash me-1"></i>删除
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% else %}
+        <div class="card-body">
+            <div class="alert alert-info mb-0">
+                <i class="fas fa-info-circle me-2"></i>您当前没有进行中的财务目标。点击"添加目标"按钮创建新目标。
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- 已达成的目标 -->
+    {% if achieved %}
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5 class="mb-0">已达成的目标</h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead class="table-light">
+                        <tr>
+                            <th>名称</th>
+                            <th>类型</th>
+                            <th>目标金额</th>
+                            <th>完成日期</th>
+                            <th class="text-center">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for goal in achieved %}
+                        <tr>
+                            <td>
+                                {{ goal.name }}
+                                <span class="badge bg-success ms-2">{{ goal.get_status_display }}</span>
+                            </td>
+                            <td>{{ goal.get_goal_type_display }}</td>
+                            <td>¥{{ goal.target_amount|floatformat:2 }}</td>
+                            <td>{{ goal.updated_at|date:"Y-m-d" }}</td>
+                            <td class="text-center">
+                                <div class="btn-group" role="group">
+                                    <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#updateStatusCollapse{{ goal.pk }}" aria-expanded="false">
+                                        <i class="fas fa-sync-alt"></i>
+                                    </button>
+                                    <a href="{% url 'goal_delete' goal.pk %}" class="btn btn-sm btn-outline-danger">
+                                        <i class="fas fa-trash"></i>
+                                    </a>
+                                </div>
+                                
+                                <!-- 可折叠状态更新表单 -->
+                                <div class="collapse mt-2" id="updateStatusCollapse{{ goal.pk }}">
+                                    <form method="post" action="{% url 'goal_update_status' goal.pk %}" class="d-flex">
+                                        {% csrf_token %}
+                                        <select class="form-select form-select-sm me-2" name="status">
+                                            <option value="IN_PROGRESS">进行中</option>
+                                            <option value="ACHIEVED" selected>已达成</option>
+                                            <option value="FAILED">未达成</option>
+                                            <option value="CANCELLED">已取消</option>
+                                        </select>
+                                        <button type="submit" class="btn btn-sm btn-primary">更新</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- 未达成/已取消的目标 -->
+    {% if failed %}
+    <div class="card">
+        <div class="card-header">
+            <h5 class="mb-0">未达成/已取消的目标</h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead class="table-light">
+                        <tr>
+                            <th>名称</th>
+                            <th>类型</th>
+                            <th>目标金额</th>
+                            <th>当前金额</th>
+                            <th>完成率</th>
+                            <th>更新日期</th>
+                            <th class="text-center">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for goal in failed %}
+                        <tr>
+                            <td>
+                                {{ goal.name }}
+                                <span class="badge bg-{% if goal.status == 'FAILED' %}danger{% else %}secondary{% endif %} ms-2">
+                                    {{ goal.get_status_display }}
+                                </span>
+                            </td>
+                            <td>{{ goal.get_goal_type_display }}</td>
+                            <td>¥{{ goal.target_amount|floatformat:2 }}</td>
+                            <td>¥{{ goal.current_amount|floatformat:2 }}</td>
+                            <td>
+                                <div class="progress" style="height: 6px; width: 100px;">
+                                    <div class="progress-bar bg-warning" role="progressbar" style="width: {{ goal.progress_percentage }}%"></div>
+                                </div>
+                                <small>{{ goal.progress_percentage }}%</small>
+                            </td>
+                            <td>{{ goal.updated_at|date:"Y-m-d" }}</td>
+                            <td class="text-center">
+                                <div class="btn-group" role="group">
+                                    <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#updateStatusCollapseFailed{{ goal.pk }}" aria-expanded="false">
+                                        <i class="fas fa-sync-alt"></i>
+                                    </button>
+                                    <a href="{% url 'goal_delete' goal.pk %}" class="btn btn-sm btn-outline-danger">
+                                        <i class="fas fa-trash"></i>
+                                    </a>
+                                </div>
+                                
+                                <!-- 可折叠状态更新表单 -->
+                                <div class="collapse mt-2" id="updateStatusCollapseFailed{{ goal.pk }}">
+                                    <form method="post" action="{% url 'goal_update_status' goal.pk %}" class="d-flex">
+                                        {% csrf_token %}
+                                        <select class="form-select form-select-sm me-2" name="status">
+                                            <option value="IN_PROGRESS">进行中</option>
+                                            <option value="ACHIEVED">已达成</option>
+                                            <option value="FAILED" {% if goal.status == 'FAILED' %}selected{% endif %}>未达成</option>
+                                            <option value="CANCELLED" {% if goal.status == 'CANCELLED' %}selected{% endif %}>已取消</option>
+                                        </select>
+                                        <button type="submit" class="btn btn-sm btn-primary">更新</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %} 

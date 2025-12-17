@@ -1,0 +1,205 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}预算管理 - 金融管理系统{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="mb-0"><i class="fas fa-chart-pie me-2"></i>预算管理</h1>
+        <a href="{% url 'budgets_add' %}" class="btn btn-primary">
+            <i class="fas fa-plus me-1"></i>添加预算
+        </a>
+    </div>
+
+    <!-- 总体预算进度卡片 -->
+    {% if active_budgets %}
+    <div class="card mb-4">
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-4">
+                    <h5 class="card-title">总体预算</h5>
+                    <h3 class="text-primary">¥{{ total_budget|floatformat:2 }}</h3>
+                    <p class="text-muted">活跃预算总金额</p>
+                </div>
+                <div class="col-md-4">
+                    <h5 class="card-title">已使用</h5>
+                    <h3 class="text-{% if total_spent > total_budget %}danger{% else %}info{% endif %}">
+                        ¥{{ total_spent|floatformat:2 }} ({{ overall_percentage|floatformat:1 }}%)
+                    </h3>
+                    <p class="text-muted">当前预算使用情况</p>
+                </div>
+                <div class="col-md-4">
+                    <h5 class="card-title">剩余预算</h5>
+                    <h3 class="text-{% if remaining < 0 %}danger{% else %}success{% endif %}">
+                        ¥{{ remaining|floatformat:2 }}
+                    </h3>
+                    <p class="text-muted">可用预算余额</p>
+                </div>
+            </div>
+            <div class="progress mt-3" style="height: 20px;">
+                <div class="progress-bar {% if overall_percentage > 90 %}bg-danger{% elif overall_percentage > 75 %}bg-warning{% else %}bg-success{% endif %}" 
+                     role="progressbar" 
+                     style="width: {{ overall_percentage }}%" 
+                     aria-valuenow="{{ overall_percentage }}" 
+                     aria-valuemin="0" 
+                     aria-valuemax="100">{{ overall_percentage|floatformat:1 }}%</div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- 当前活跃预算 -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5 class="mb-0">当前活跃预算</h5>
+        </div>
+        {% if active_budgets %}
+        <div class="card-body">
+            <div class="row">
+                {% for budget in active_budgets %}
+                <div class="col-md-6 col-lg-4 mb-4">
+                    <div class="card h-100">
+                        <div class="card-header">
+                            <h6 class="mb-0">{{ budget.category.name }}</h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between mb-1">
+                                <div>预算金额</div>
+                                <strong>¥{{ budget.amount|floatformat:2 }}</strong>
+                            </div>
+                            <div class="d-flex justify-content-between mb-1">
+                                <div>已花费</div>
+                                <strong class="{% if budget.spent > budget.amount %}text-danger{% endif %}">
+                                    ¥{{ budget.spent|floatformat:2 }}
+                                </strong>
+                            </div>
+                            <div class="d-flex justify-content-between mb-1">
+                                <div>剩余</div>
+                                <strong class="{% if budget.remaining < 0 %}text-danger{% else %}text-success{% endif %}">
+                                    ¥{{ budget.remaining|floatformat:2 }}
+                                </strong>
+                            </div>
+                            <div class="d-flex justify-content-between mb-1">
+                                <div>时间</div>
+                                <span>{{ budget.start_date|date:"Y-m-d" }} 至 {{ budget.end_date|date:"Y-m-d" }}</span>
+                            </div>
+                            <div class="progress mt-3">
+                                <div class="progress-bar {% if budget.spent > budget.amount %}bg-danger{% elif budget.percentage > 75 %}bg-warning{% else %}bg-success{% endif %}" 
+                                     role="progressbar" 
+                                     style="width: {% if budget.spent > budget.amount %}100{% else %}{{ budget.percentage }}{% endif %}%"></div>
+                            </div>
+                        </div>
+                        <div class="card-footer d-flex justify-content-between">
+                            <a href="{% url 'budget_edit' budget.pk %}" class="btn btn-sm btn-outline-primary">
+                                <i class="fas fa-edit me-1"></i>编辑
+                            </a>
+                            <a href="{% url 'budget_delete' budget.pk %}" class="btn btn-sm btn-outline-danger">
+                                <i class="fas fa-trash me-1"></i>删除
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% else %}
+        <div class="card-body">
+            <div class="alert alert-info mb-0">
+                <i class="fas fa-info-circle me-2"></i>当前没有活跃的预算。点击"添加预算"按钮创建新预算。
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- 即将到来的预算 -->
+    {% if upcoming_budgets %}
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5 class="mb-0">即将到来的预算</h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead class="table-light">
+                        <tr>
+                            <th>分类</th>
+                            <th>金额</th>
+                            <th>开始日期</th>
+                            <th>结束日期</th>
+                            <th class="text-center">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for budget in upcoming_budgets %}
+                        <tr>
+                            <td>{{ budget.category.name }}</td>
+                            <td>¥{{ budget.amount|floatformat:2 }}</td>
+                            <td>{{ budget.start_date|date:"Y-m-d" }}</td>
+                            <td>{{ budget.end_date|date:"Y-m-d" }}</td>
+                            <td class="text-center">
+                                <a href="{% url 'budget_edit' budget.pk %}" class="btn btn-sm btn-outline-primary">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                <a href="{% url 'budget_delete' budget.pk %}" class="btn btn-sm btn-outline-danger">
+                                    <i class="fas fa-trash"></i>
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- 历史预算 -->
+    {% if past_budgets %}
+    <div class="card">
+        <div class="card-header">
+            <h5 class="mb-0">历史预算</h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead class="table-light">
+                        <tr>
+                            <th>分类</th>
+                            <th>金额</th>
+                            <th>已花费</th>
+                            <th>使用率</th>
+                            <th>时间范围</th>
+                            <th class="text-center">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for budget in past_budgets %}
+                        <tr>
+                            <td>{{ budget.category.name }}</td>
+                            <td>¥{{ budget.amount|floatformat:2 }}</td>
+                            <td>¥{{ budget.spent|floatformat:2 }}</td>
+                            <td>
+                                <div class="progress" style="height: 6px; width: 100px;">
+                                    <div class="progress-bar {% if budget.spent > budget.amount %}bg-danger{% elif budget.percentage > 75 %}bg-warning{% else %}bg-success{% endif %}" 
+                                         role="progressbar" 
+                                         style="width: {% if budget.spent > budget.amount %}100{% else %}{{ budget.percentage }}{% endif %}%"></div>
+                                </div>
+                                <small>{{ budget.percentage|floatformat:1 }}%</small>
+                            </td>
+                            <td>{{ budget.start_date|date:"Y-m-d" }} 至 {{ budget.end_date|date:"Y-m-d" }}</td>
+                            <td class="text-center">
+                                <a href="{% url 'budget_delete' budget.pk %}" class="btn btn-sm btn-outline-danger">
+                                    <i class="fas fa-trash"></i>
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %} 

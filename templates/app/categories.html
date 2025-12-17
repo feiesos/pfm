@@ -1,0 +1,105 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}分类管理 - 金融管理系统{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="mb-0"><i class="fas fa-tags me-2"></i>分类管理</h1>
+        <a href="{% url 'category_add' %}" class="btn btn-primary">
+            <i class="fas fa-plus me-1"></i>添加分类
+        </a>
+    </div>
+
+    <div class="row">
+        <!-- 收入分类 -->
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-plus-circle text-success me-2"></i>收入分类</h5>
+                </div>
+                <div class="card-body">
+                    {% if income_categories %}
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>名称</th>
+                                    <th>图标</th>
+                                    <th class="text-center">操作</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for category in income_categories %}
+                                <tr>
+                                    <td>{{ category.name }}</td>
+                                    <td><i class="fas fa-{{ category.icon|default:'circle' }}"></i></td>
+                                    <td class="text-center">
+                                        <a href="{% url 'category_edit' category.pk %}" class="btn btn-sm btn-outline-primary">
+                                            <i class="fas fa-edit"></i>
+                                        </a>
+                                        <a href="{% url 'category_delete' category.pk %}" class="btn btn-sm btn-outline-danger">
+                                            <i class="fas fa-trash"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-2"></i>暂无收入分类
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- 支出分类 -->
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-minus-circle text-danger me-2"></i>支出分类</h5>
+                </div>
+                <div class="card-body">
+                    {% if expense_categories %}
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>名称</th>
+                                    <th>图标</th>
+                                    <th class="text-center">操作</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for category in expense_categories %}
+                                <tr>
+                                    <td>{{ category.name }}</td>
+                                    <td><i class="fas fa-{{ category.icon|default:'circle' }}"></i></td>
+                                    <td class="text-center">
+                                        <a href="{% url 'category_edit' category.pk %}" class="btn btn-sm btn-outline-primary">
+                                            <i class="fas fa-edit"></i>
+                                        </a>
+                                        <a href="{% url 'category_delete' category.pk %}" class="btn btn-sm btn-outline-danger">
+                                            <i class="fas fa-trash"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-2"></i>暂无支出分类
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

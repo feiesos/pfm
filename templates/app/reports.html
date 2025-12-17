@@ -1,0 +1,271 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load crispy_forms_tags %}
+
+{% block title %}财务报表 - 金融管理系统{% endblock %}
+
+{% block extra_css %}
+<style>
+    .chart-container {
+        position: relative;
+        height: 300px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="mb-0"><i class="fas fa-chart-line me-2"></i>财务报表</h1>
+    </div>
+
+    <!-- 日期选择器 -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3">
+                <div class="col-md-5">
+                    <label class="form-label">日期范围</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="fas fa-calendar"></i></span>
+                        <input type="date" name="start_date" id="id_start_date" class="form-control" value="{{ start_date|date:'Y-m-d' }}">
+                        <span class="input-group-text">至</span>
+                        <input type="date" name="end_date" id="id_end_date" class="form-control" value="{{ end_date|date:'Y-m-d' }}">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-search me-1"></i>查询
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 收支总计卡片 -->
+    <div class="row mb-4">
+        <div class="col-lg-3 col-md-6 mb-3">
+            <div class="card border-success h-100">
+                <div class="card-body">
+                    <h5 class="card-title text-success">收入总计</h5>
+                    <h3 class="text-success">¥{{ total_income|floatformat:2 }}</h3>
+                    <p class="text-muted">所选时间范围内的收入总额</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6 mb-3">
+            <div class="card border-danger h-100">
+                <div class="card-body">
+                    <h5 class="card-title text-danger">支出总计</h5>
+                    <h3 class="text-danger">¥{{ total_expense|floatformat:2 }}</h3>
+                    <p class="text-muted">所选时间范围内的支出总额</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6 mb-3">
+            <div class="card border-primary h-100">
+                <div class="card-body">
+                    <h5 class="card-title text-primary">净存款</h5>
+                    <h3 class="{% if net_savings >= 0 %}text-primary{% else %}text-danger{% endif %}">
+                        ¥{{ net_savings|floatformat:2 }}
+                    </h3>
+                    <p class="text-muted">收入减去支出的余额</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6 mb-3">
+            <div class="card border-info h-100">
+                <div class="card-body">
+                    <h5 class="card-title text-info">储蓄率</h5>
+                    <h3 class="text-info">{{ saving_rate|floatformat:1 }}%</h3>
+                    <p class="text-muted">净存款占收入的百分比</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- 支出分类统计 -->
+        <div class="col-lg-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0">支出分类统计</h5>
+                </div>
+                <div class="card-body">
+                    {% if expense_by_category %}
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>分类</th>
+                                    <th class="text-end">金额</th>
+                                    <th class="text-end">占比</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for category in expense_by_category %}
+                                <tr>
+                                    <td>{{ category.category__name }}</td>
+                                    <td class="text-end">¥{{ category.total|floatformat:2 }}</td>
+                                    <td class="text-end">
+                                        {{ category.total|floatformat:1 }}%
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="chart-container mt-3">
+                        <canvas id="expensePieChart"></canvas>
+                    </div>
+                    {% else %}
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-2"></i>所选时间范围内没有支出数据
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- 收入分类统计 -->
+        <div class="col-lg-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0">收入分类统计</h5>
+                </div>
+                <div class="card-body">
+                    {% if income_by_category %}
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>分类</th>
+                                    <th class="text-end">金额</th>
+                                    <th class="text-end">占比</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for category in income_by_category %}
+                                <tr>
+                                    <td>{{ category.category__name }}</td>
+                                    <td class="text-end">¥{{ category.total|floatformat:2 }}</td>
+                                    <td class="text-end">
+                                        {{ category.total|floatformat:1 }}%
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="chart-container mt-3">
+                        <canvas id="incomePieChart"></canvas>
+                    </div>
+                    {% else %}
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-2"></i>所选时间范围内没有收入数据
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    $(document).ready(function() {
+        // 监听日期选择器变化
+        $('#id_start_date, #id_end_date').change(function() {
+            $(this).closest('form').submit();
+        });
+
+        {% if expense_by_category %}
+        // 支出分类图
+        var expenseLabels = [];
+        var expenseData = [];
+
+        {% for category in expense_by_category %}
+        expenseLabels.push('{{ category.category__name }}');
+        expenseData.push({{ category.total }});
+        {% endfor %}
+
+        var expensePieCtx = document.getElementById('expensePieChart').getContext('2d');
+        var expensePieChart = new Chart(expensePieCtx, {
+            type: 'doughnut',
+            data: {
+                labels: expenseLabels,
+                datasets: [{
+                    data: expenseData,
+                    backgroundColor: [
+                        'rgba(220, 53, 69, 0.7)',   // 红色
+                        'rgba(253, 126, 20, 0.7)',  // 橙色
+                        'rgba(255, 193, 7, 0.7)',   // 黄色
+                        'rgba(40, 167, 69, 0.7)',   // 绿色
+                        'rgba(23, 162, 184, 0.7)',  // 青色
+                        'rgba(0, 123, 255, 0.7)',   // 蓝色
+                        'rgba(111, 66, 193, 0.7)'   // 紫色
+                    ],
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return context.label + ': ¥' + context.raw;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+        {% endif %}
+
+        {% if income_by_category %}
+        // 收入分类图
+        var incomeLabels = [];
+        var incomeData = [];
+
+        {% for category in income_by_category %}
+        incomeLabels.push('{{ category.category__name }}');
+        incomeData.push({{ category.total }});
+        {% endfor %}
+
+        var incomePieCtx = document.getElementById('incomePieChart').getContext('2d');
+        var incomePieChart = new Chart(incomePieCtx, {
+            type: 'doughnut',
+            data: {
+                labels: incomeLabels,
+                datasets: [{
+                    data: incomeData,
+                    backgroundColor: [
+                        'rgba(40, 167, 69, 0.7)',   // 绿色
+                        'rgba(23, 162, 184, 0.7)',  // 青色
+                        'rgba(0, 123, 255, 0.7)',   // 蓝色
+                        'rgba(111, 66, 193, 0.7)',  // 紫色
+                        'rgba(253, 126, 20, 0.7)',  // 橙色
+                        'rgba(255, 193, 7, 0.7)',   // 黄色
+                        'rgba(220, 53, 69, 0.7)'    // 红色
+                    ],
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return context.label + ': ¥' + context.raw;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+        {% endif %}
+    });
+</script>
+{% endblock %}

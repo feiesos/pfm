@@ -1,0 +1,395 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}仪表盘 - 金融管理系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-lg-8">
+        <h1 class="h3 mb-0 text-gray-800">
+            <i class="fas fa-tachometer-alt me-2"></i>仪表盘
+        </h1>
+        <p class="text-muted">欢迎回来，{{ user.first_name|default:user.username }}！以下是您的财务概览。</p>
+    </div>
+    <div class="col-lg-4 text-lg-end">
+        <a href="{% url 'transactions_add' %}" class="btn btn-primary">
+            <i class="fas fa-plus-circle me-1"></i>新增交易
+        </a>
+    </div>
+</div>
+
+<!-- 财务状况概览 -->
+<div class="row mb-4">
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="stat-card balance">
+            <div class="stat-value">{{ total_balance|floatformat:2 }}</div>
+            <div class="stat-title">总资产余额</div>
+            <div class="icon">
+                <i class="fas fa-wallet"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="stat-card income">
+            <div class="stat-value">{{ monthly_income|floatformat:2 }}</div>
+            <div class="stat-title">本月收入</div>
+            <div class="icon">
+                <i class="fas fa-hand-holding-usd"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="stat-card expense">
+            <div class="stat-value">{{ monthly_expense|floatformat:2 }}</div>
+            <div class="stat-title">本月支出</div>
+            <div class="icon">
+                <i class="fas fa-shopping-cart"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="stat-card budget">
+            <div class="stat-value">{{ budget_percentage|floatformat:0 }}%</div>
+            <div class="stat-title">预算使用率</div>
+            <div class="icon">
+                <i class="fas fa-chart-pie"></i>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- 收支趋势图 -->
+    <div class="col-xl-8 mb-4">
+        <div class="card shadow h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h6 class="m-0 font-weight-bold">收支趋势</h6>
+                <div class="dropdown">
+                    <button class="btn btn-sm btn-light dropdown-toggle" type="button" id="timeRangeDropdown" data-bs-toggle="dropdown">
+                        {{ request.GET.months_range|default:'6'|add:'0' }}个月
+                    </button>
+                    <ul class="dropdown-menu" aria-labelledby="timeRangeDropdown">
+                        <li><a class="dropdown-item" href="?months_range=3">近3个月</a></li>
+                        <li><a class="dropdown-item" href="?months_range=6">近6个月</a></li>
+                        <li><a class="dropdown-item" href="?months_range=12">近12个月</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="chart-container" style="position: relative; height:300px;">
+                    <canvas id="incomeExpenseChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 支出分类 -->
+    <div class="col-xl-4 mb-4">
+        <div class="card shadow h-100">
+            <div class="card-header">
+                <h6 class="m-0 font-weight-bold">本年度支出分类统计</h6>
+            </div>
+            <div class="card-body">
+                <div class="chart-container" style="position: relative; height:300px;">
+                    <canvas id="expenseCategoryChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- 最近交易 -->
+    <div class="col-xl-8 mb-4">
+        <div class="card shadow h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h6 class="m-0 font-weight-bold">最近交易</h6>
+                <a href="{% url 'transactions' %}" class="btn btn-sm btn-primary">查看全部</a>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr></tr>
+                                <th>日期</th>
+                                <th>分类</th>
+                                <th>描述</th>
+                                <th>账户</th>
+                                <th class="text-end">金额</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for transaction in recent_transactions %}
+                            <tr></tr>
+                                <td>{{ transaction.date|date:"Y-m-d" }}</td>
+                                <td>
+                                    {% if transaction.category %}
+                                    <span class="badge bg-{% if transaction.transaction_type == 'INCOME' %}success{% elif transaction.transaction_type == 'EXPENSE' %}danger{% else %}info{% endif %}">
+                                        {{ transaction.category.name }}
+                                    </span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">未分类</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ transaction.description }}</td>
+                                <td>{{ transaction.account.name }}</td>
+                                <td class="text-end {% if transaction.transaction_type == 'INCOME' %}text-success{% elif transaction.transaction_type == 'EXPENSE' %}text-danger{% endif %}">
+                                    {% if transaction.transaction_type == 'INCOME' %}+{% elif transaction.transaction_type == 'EXPENSE' %}-{% endif %}{{ transaction.amount|floatformat:2 }}
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="5" class="text-center py-4">
+                                    <div class="text-muted">
+                                        <i class="fas fa-info-circle me-2"></i>暂无交易记录
+                                    </div>
+                                    <a href="{% url 'transactions_add' %}" class="btn btn-sm btn-primary mt-2">
+                                        <i class="fas fa-plus-circle me-1"></i>添加交易
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 预算进度 -->
+    <div class="col-xl-4 mb-4">
+        <div class="card shadow h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h6 class="m-0 font-weight-bold">预算进度</h6>
+                <a href="{% url 'budgets' %}" class="btn btn-sm btn-primary">管理预算</a>
+            </div>
+            <div class="card-body">
+                {% for budget in active_budgets %}
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between">
+                        <span>{{ budget.category.name }}</span>
+                        <span>{{ budget.percent|floatformat:0 }}%</span>
+                    </div>
+                    <div class="progress">
+                        <div class="progress-bar {% if budget.percent > 90 %}bg-danger{% elif budget.percent > 75 %}bg-warning{% else %}bg-success{% endif %}"
+                            role="progressbar" style="width: {{ budget.percent }}%"></div>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="text-center py-4">
+                    <div class="text-muted mb-3">
+                        <i class="fas fa-chart-pie fa-3x mb-3"></i>
+                        <p>您还没有设置任何预算</p>
+                    </div>
+                    <a href="{% url 'budgets_add' %}" class="btn btn-sm btn-primary">
+                        <i class="fas fa-plus-circle me-1"></i>设置预算
+                    </a>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 财务目标 -->
+<div class="row">
+    <div class="col-12 mb-4">
+        <div class="card shadow">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h6 class="m-0 font-weight-bold">财务目标</h6>
+                <a href="{% url 'goals' %}" class="btn btn-sm btn-primary">查看全部</a>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    {% for goal in active_goals %}
+                    <div class="col-lg-4 mb-3">
+                        <div class="card h-100">
+                            <div class="card-body">
+                                <h6 class="card-title d-flex justify-content-between">
+                                    {{ goal.name }}
+                                    <span class="badge bg-{% if goal.status == 'IN_PROGRESS' %}primary{% elif goal.status == 'ACHIEVED' %}success{% else %}secondary{% endif %}">
+                                        {{ goal.get_status_display }}
+                                    </span>
+                                </h6>
+                                <p class="small text-muted">{{ goal.get_goal_type_display }} • 截止日期: {{ goal.target_date|date:"Y-m-d" }}</p>
+                                <div class="d-flex justify-content-between mb-1">
+                                    <span>进度</span>
+                                    <span></span>{{ goal.progress_percentage }}%</span>
+                                </div>
+                                <div class="progress mb-3">
+                                    <div class="progress-bar bg-success" role="progressbar" style="width: {{ goal.percent }}%"></div>
+                                </div>
+                                <div class="d-flex justify-content-between">
+                                    <span>当前: {{ goal.current_amount|floatformat:2 }}</span>
+                                    <span>目标: {{ goal.target_amount|floatformat:2 }}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <div class="col-12">
+                        <div class="text-center py-4">
+                            <div class="text-muted mb-3">
+                                <i class="fas fa-bullseye fa-3x mb-3"></i>
+                                <p>您还没有设置任何财务目标</p>
+                            </div>
+                            <a href="{% url 'goals_add' %}" class="btn btn-sm btn-primary">
+                                <i class="fas fa-plus-circle me-1"></i>设置目标
+                            </a>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// 从后端获取的动态图表数据
+const monthlyStats = {{ chart_data.monthly_stats|safe }};
+const categoryExpenses = {{ chart_data.category_expenses|safe }};
+const monthsRange = {{ request.GET.months_range|default:'6' }};
+const currentMonthsRange = {{ request.GET.months_range|default:'6'|add:'0' }};
+
+// 处理收支趋势数据
+const chartData = {
+    labels: monthlyStats.map(item => item.label || ''),
+    income: monthlyStats.map(item => parseFloat(item.income) || 0),
+    expense: monthlyStats.map(item => parseFloat(item.expense) || 0)
+};
+
+// 处理支出分类数据
+const categoryData = {
+    labels: categoryExpenses.map(item => item.category__name || '其他'),
+    data: categoryExpenses.map(item => parseFloat(item.total) || 0)
+};
+
+// 确保数据非空
+if (categoryData.labels.length === 0) {
+    categoryData.labels = ['暂无数据'];
+    categoryData.data = [0];
+}
+
+// 初始化图表
+document.addEventListener('DOMContentLoaded', function() {
+    // 收支趋势图
+    const incomeExpenseChart = new Chart(
+        document.getElementById('incomeExpenseChart'),
+        {
+            type: 'bar',
+            data: {
+                labels: chartData.labels,
+                datasets: [
+                    {
+                        label: '收入',
+                        data: chartData.income,
+                        borderColor: 'rgb(75, 192, 192)',
+                        tension: 0.1,
+                        fill: true,
+                        backgroundColor: 'rgba(75, 192, 192, 0.2)'
+                    },
+                    {
+                        label: '支出',
+                        data: chartData.expense,
+                        borderColor: 'rgb(255, 99, 132)',
+                        tension: 0.1,
+                        fill: true,
+                        backgroundColor: 'rgba(255, 99, 132, 0.2)'
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: {
+                    intersect: false,
+                },
+                plugins: {
+                    legend: {
+                        position: 'top',
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function(value) {
+                                return '¥' + value.toLocaleString();
+                            }
+                        }
+                    }
+                },
+                plugins: {
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return context.dataset.label + ': ¥' + context.parsed.y.toLocaleString();
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    );
+
+    // 支出分类饼图
+    const expenseCategoryChart = new Chart(
+        document.getElementById('expenseCategoryChart'),
+        {
+            type: 'doughnut',
+            data: {
+                labels: categoryData.labels,
+                datasets: [{
+                    data: categoryData.data,
+                    backgroundColor: [
+                        'rgb(255, 99, 132)',
+                        'rgb(54, 162, 235)',
+                        'rgb(255, 206, 86)',
+                        'rgb(75, 192, 192)',
+                        'rgb(153, 102, 255)',
+                        'rgb(255, 159, 64)'
+                    ]
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'right',
+                        labels: {
+                            generateLabels: function(chart) {
+                                const data = chart.data;
+                                if (data.labels.length && data.datasets.length) {
+                                    return data.labels.map(function(label, i) {
+                                        const value = data.datasets[0].data[i];
+                                        return {
+                                            text: `${label}: ¥${value.toLocaleString()}`,
+                                            fillStyle: data.datasets[0].backgroundColor[i],
+                                            hidden: isNaN(value) || value === 0,
+                                            index: i
+                                        };
+                                    });
+                                }
+                                return [];
+                            }
+                        }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                const value = context.parsed;
+                                return `${context.label}: ¥${value.toLocaleString()}`;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    );
+});
+</script>
+{% endblock %}
