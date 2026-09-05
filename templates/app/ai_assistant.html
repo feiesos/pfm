@@ -93,6 +93,27 @@
         0%, 100% { transform: translateY(0); }
         50% { transform: translateY(-5px); }
     }
+
+    .agent-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+    .agent-status { color: #687586; font-size: .85rem; }
+    .agent-status::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: .4rem; border-radius: 50%; background: #1c9b72; }
+    .agent-status.busy::before { background: #d99831; animation: typing 1s infinite; }
+    .agent-capabilities { display: grid; grid-template-columns: repeat(4, 1fr); gap: .6rem; margin-bottom: 1rem; }
+    .agent-capability { padding: .75rem; border: 1px solid #e3e8ee; border-radius: .5rem; background: #fff; color: #182230; font-size: .8rem; }
+    .agent-capability i { color: #0b7a75; margin-right: .35rem; }
+    .agent-prompts { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
+    .agent-prompt { border: 1px solid #dce4e9; border-radius: 999px; background: #fff; color: #526170; font-size: .78rem; padding: .4rem .7rem; }
+    .agent-prompt:hover { border-color: #0b7a75; color: #0b7a75; }
+    .tool-trace { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .5rem; }
+    .tool-chip { display: inline-block; padding: .2rem .45rem; border-radius: 999px; background: #e7f4f1; color: #0b7a75; font-size: .7rem; }
+    .char-count { color: #687586; font-size: .72rem; }
+    .streaming-cursor { display: inline-block; width: .45rem; height: 1rem; margin-left: .2rem; vertical-align: -.1rem; background: #0b7a75; animation: cursor-blink 1s steps(2, start) infinite; }
+    .stream-error { color: #b42318; }
+    @keyframes cursor-blink { 50% { opacity: 0; } }
+    .model-switcher { display: inline-flex; align-items: center; gap: .45rem; margin-left: .75rem; }
+    .model-switcher label { color: #687586; font-size: .78rem; margin: 0; }
+    .model-switcher select { width: auto; min-width: 180px; padding: .25rem .55rem; font-size: .78rem; }
+    @media (max-width: 768px) { .agent-capabilities { grid-template-columns: repeat(2, 1fr); } .agent-toolbar { align-items: flex-start; flex-direction: column; } }
 </style>
 {% endblock %}
 
@@ -100,11 +121,40 @@
 <div class="container">
     <div class="row mb-4">
         <div class="col">
-            <h1 class="h3 mb-0 text-gray-800">
-                <i class="fas fa-robot me-2"></i>AI财务助手
-            </h1>
-            <p class="text-muted">您的智能财务顾问，随时为您解答财务问题。</p>
+            <div class="agent-toolbar">
+                <div>
+                    <h1 class="h3 mb-0 text-gray-800">
+                        <i class="fas fa-robot me-2"></i>财务 Agent
+                    </h1>
+                    <p class="text-muted mb-0">Agent 会在需要时查询你的账户、收支、预算和目标。</p>
+                </div>
+                <div>
+                    <span class="agent-status" id="agentStatus">就绪</span>
+                    <span class="model-switcher">
+                        <label for="modelSelect">模型</label>
+                        <select class="form-select form-select-sm" id="modelSelect" aria-label="选择模型">
+                            {% for model in models %}
+                            <option value="{{ model }}" {% if model == selected_model %}selected{% endif %}>{{ model }}</option>
+                            {% endfor %}
+                        </select>
+                    </span>
+                    <button class="btn btn-outline-secondary btn-sm ms-3" id="clearChat" type="button" title="清空当前对话"><i class="fas fa-eraser me-1"></i>清空</button>
+                </div>
+            </div>
         </div>
+    </div>
+
+    <div class="agent-capabilities">
+        <div class="agent-capability"><i class="fas fa-wallet"></i>账户概览</div>
+        <div class="agent-capability"><i class="fas fa-chart-line"></i>收支分析</div>
+        <div class="agent-capability"><i class="fas fa-gauge-high"></i>预算进度</div>
+        <div class="agent-capability"><i class="fas fa-bullseye"></i>目标追踪</div>
+    </div>
+    <div class="agent-prompts">
+        <button class="agent-prompt" type="button" data-prompt="查看我的账户余额和账户分布">查看账户余额</button>
+        <button class="agent-prompt" type="button" data-prompt="分析我最近 30 天的收入和支出">分析最近 30 天</button>
+        <button class="agent-prompt" type="button" data-prompt="我的预算目前使用得怎么样？">查看预算进度</button>
+        <button class="agent-prompt" type="button" data-prompt="我有哪些进行中的财务目标？">查看目标进度</button>
     </div>
     
     <div class="row">
@@ -113,11 +163,17 @@
                 <div class="card-body">
                     <div class="chat-container">
                         <div class="chat-messages" id="chatMessages">
+                            {% for message in chat_history %}
+                            <div class="message {% if forloop.counter0|divisibleby:2 %}user{% else %}assistant{% endif %}">
+                                <div class="message-content">{{ message }}</div>
+                            </div>
+                            {% empty %}
                             <div class="message assistant">
                                 <div class="message-content">
-                                    您好！我是您的AI财务助手。我可以帮您分析财务状况、提供理财建议、解答财务问题等。请问有什么我可以帮您的吗？
+                                    你好，我是你的财务 Agent。你可以让我查询账户、分析收支、检查预算或追踪目标。
                                 </div>
                             </div>
+                            {% endfor %}
                         </div>
                         
                         <div class="typing-indicator" id="typingIndicator">
@@ -127,12 +183,14 @@
                         </div>
                         
                         <div class="chat-input">
+                            {% csrf_token %}
                             <textarea 
                                 class="form-control" 
                                 id="messageInput" 
                                 rows="2" 
                                 placeholder="输入您的问题..."
                             ></textarea>
+                            <span class="char-count" id="charCount">0/2000</span>
                             <button class="btn btn-primary" id="sendButton">
                                 <i class="fas fa-paper-plane"></i>
                             </button>
@@ -152,15 +210,32 @@ document.addEventListener('DOMContentLoaded', function() {
     const messageInput = document.getElementById('messageInput');
     const sendButton = document.getElementById('sendButton');
     const typingIndicator = document.getElementById('typingIndicator');
+    const clearChat = document.getElementById('clearChat');
+    const agentStatus = document.getElementById('agentStatus');
+    const charCount = document.getElementById('charCount');
+    const modelSelect = document.getElementById('modelSelect');
+    const toolLabels = { account_summary: '账户概览', spending_summary: '收支分析', budget_status: '预算进度', goal_status: '目标追踪' };
+    let busy = false;
+    let abortController = null;
     
-    function addMessage(content, isUser = false) {
+    function addMessage(content, isUser = false, tools = []) {
         const messageDiv = document.createElement('div');
         messageDiv.className = `message ${isUser ? 'user' : 'assistant'}`;
-        messageDiv.innerHTML = `
-            <div class="message-content">
-                ${content}
-            </div>
-        `;
+        const contentDiv = document.createElement('div');
+        contentDiv.className = 'message-content';
+        contentDiv.textContent = content;
+        if (tools.length) {
+            const trace = document.createElement('div');
+            trace.className = 'tool-trace';
+            tools.forEach(function(tool) {
+                const chip = document.createElement('span');
+                chip.className = 'tool-chip';
+                chip.textContent = '✓ ' + (toolLabels[tool] || tool);
+                trace.appendChild(chip);
+            });
+            contentDiv.appendChild(trace);
+        }
+        messageDiv.appendChild(contentDiv);
         chatMessages.appendChild(messageDiv);
         chatMessages.scrollTop = chatMessages.scrollHeight;
     }
@@ -176,7 +251,19 @@ document.addEventListener('DOMContentLoaded', function() {
     
     async function sendMessage() {
         const message = messageInput.value.trim();
+        if (busy) {
+            if (abortController) abortController.abort();
+            return;
+        }
         if (!message) return;
+        busy = true;
+        abortController = new AbortController();
+        sendButton.disabled = false;
+        sendButton.title = '停止生成';
+        sendButton.innerHTML = '<i class="fas fa-stop"></i>';
+        messageInput.disabled = true;
+        agentStatus.textContent = '正在连接 Agent...';
+        agentStatus.classList.add('busy');
         
         // 添加用户消息
         addMessage(message, true);
@@ -184,6 +271,9 @@ document.addEventListener('DOMContentLoaded', function() {
         
         // 显示输入指示器
         showTypingIndicator();
+        let contentDiv = null;
+        let textNode = null;
+        let cursor = null;
         
         try {
             const response = await fetch('{% url "ai_assistant" %}', {
@@ -192,25 +282,127 @@ document.addEventListener('DOMContentLoaded', function() {
                     'Content-Type': 'application/x-www-form-urlencoded',
                     'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
                 },
-                body: `message=${encodeURIComponent(message)}`
+                body: new URLSearchParams({ message: message }),
+                signal: abortController.signal
             });
-            
-            const data = await response.json();
-            
-            // 隐藏输入指示器
+
+            if (!response.ok || !response.body) throw new Error('请求失败');
             hideTypingIndicator();
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message assistant';
+            contentDiv = document.createElement('div');
+            contentDiv.className = 'message-content';
+            textNode = document.createElement('span');
+            contentDiv.appendChild(textNode);
+            cursor = document.createElement('span');
+            cursor.className = 'streaming-cursor';
+            cursor.setAttribute('aria-hidden', 'true');
+            contentDiv.appendChild(cursor);
+            messageDiv.appendChild(contentDiv);
+            chatMessages.appendChild(messageDiv);
+
+            const reader = response.body.getReader();
+            const decoder = new TextDecoder();
+            let buffer = '';
+            while (true) {
+                const { value, done } = await reader.read();
+                buffer += decoder.decode(value || new Uint8Array(), { stream: !done });
+                const lines = buffer.split('\n');
+                buffer = lines.pop();
+                for (const line of lines) {
+                    if (!line.trim()) continue;
+                    const event = JSON.parse(line);
+                    if (event.error) throw new Error(event.error);
+                    if (event.token) {
+                        agentStatus.textContent = 'Agent 正在生成...';
+                        textNode.appendChild(document.createTextNode(event.token));
+                        chatMessages.scrollTop = chatMessages.scrollHeight;
+                    }
+                    if (event.tools) addToolChips(contentDiv, event.tools);
+                }
+                if (done) break;
+            }
+            if (buffer.trim()) {
+                const event = JSON.parse(buffer);
+                if (event.error) throw new Error(event.error);
+                if (event.token) textNode.appendChild(document.createTextNode(event.token));
+                if (event.tools) addToolChips(contentDiv, event.tools);
+            }
             
-            // 添加AI回复
-            addMessage(data.response);
-            
+            cursor.remove();
         } catch (error) {
             hideTypingIndicator();
-            addMessage('抱歉，发生了错误。请稍后再试。');
+            if (error.name === 'AbortError') {
+                if (cursor && cursor.isConnected) cursor.remove();
+                if (textNode && !textNode.textContent) textNode.textContent = '已停止生成。';
+            } else if (contentDiv && contentDiv.isConnected) {
+                if (cursor && cursor.isConnected) cursor.remove();
+                const errorNode = document.createElement('span');
+                errorNode.className = 'stream-error';
+                errorNode.textContent = '抱歉，Agent 暂时不可用，请稍后再试。';
+                contentDiv.appendChild(errorNode);
+            } else {
+                addMessage('抱歉，发生了错误。请稍后再试。');
+            }
+        } finally {
+            busy = false;
+            abortController = null;
+            sendButton.disabled = false;
+            sendButton.title = '发送问题';
+            sendButton.innerHTML = '<i class="fas fa-paper-plane"></i>';
+            messageInput.disabled = false;
+            agentStatus.textContent = '就绪';
+            agentStatus.classList.remove('busy');
+            messageInput.focus();
         }
+    }
+
+    function addToolChips(contentDiv, tools) {
+        let trace = contentDiv.querySelector('.tool-trace');
+        if (!trace) {
+            trace = document.createElement('div');
+            trace.className = 'tool-trace';
+            contentDiv.appendChild(trace);
+        }
+        tools.forEach(function(tool) {
+            if (trace.querySelector(`[data-tool="${tool}"]`)) return;
+            const chip = document.createElement('span');
+            chip.className = 'tool-chip';
+            chip.dataset.tool = tool;
+            chip.textContent = '✓ ' + (toolLabels[tool] || tool);
+            trace.appendChild(chip);
+        });
+    }
+
+    async function clearConversation() {
+        if (busy || !window.confirm('确定清空当前对话吗？')) return;
+        await fetch('{% url "ai_assistant" %}', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value },
+            body: 'action=clear'
+        });
+        chatMessages.querySelectorAll('.message').forEach(function(message) { message.remove(); });
+    }
+
+    async function selectModel() {
+        if (busy) return;
+        const response = await fetch('{% url "ai_assistant" %}', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value },
+            body: new URLSearchParams({ action: 'select_model', model: modelSelect.value })
+        });
+        if (!response.ok) {
+            agentStatus.textContent = '模型不可用';
+            return;
+        }
+        agentStatus.textContent = '模型已切换';
+        window.setTimeout(function() { agentStatus.textContent = '就绪'; }, 1500);
     }
     
     // 发送按钮点击事件
     sendButton.addEventListener('click', sendMessage);
+    clearChat.addEventListener('click', clearConversation);
+    modelSelect.addEventListener('change', selectModel);
     
     // 回车发送消息
     messageInput.addEventListener('keypress', function(e) {
@@ -224,6 +416,14 @@ document.addEventListener('DOMContentLoaded', function() {
     messageInput.addEventListener('input', function() {
         this.style.height = 'auto';
         this.style.height = (this.scrollHeight) + 'px';
+        charCount.textContent = `${this.value.length}/2000`;
+    });
+    document.querySelectorAll('[data-prompt]').forEach(function(button) {
+        button.addEventListener('click', function() {
+            messageInput.value = button.dataset.prompt;
+            messageInput.dispatchEvent(new Event('input'));
+            messageInput.focus();
+        });
     });
 });
 </script>
